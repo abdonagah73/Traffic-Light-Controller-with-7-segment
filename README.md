@@ -1,5 +1,4 @@
-# Traffic Light Controller with 7-Segment Countdown 
-# (`4 → 0`)
+# Traffic Light Controller with 7-Segment Countdown (`4 → 0`)
 
 ![Course](https://img.shields.io/badge/Course-Electrical%20Engineering-003757?style=for-the-badge)
 ![University](https://img.shields.io/badge/University-Helwan%20National%20University%20(HNU)-45B0E1?style=for-the-badge)
