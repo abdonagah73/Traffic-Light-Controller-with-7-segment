@@ -14,7 +14,7 @@ A discrete digital electronics project implementing a repeating **Traffic Light 
 
 | File | Type | Description |
 | :--- | :---: | :--- |
-| [Traffic_Light_Controller_with_7_Segment_Report.pdf](Traffic_Light_Controller_with_7_Segment_Report.pdf) | `PDF` | Complete 12-page university project report (architecture, math, BOM, timing, simulation, and hardware guide) |
+| [Traffic_Light_Controller_with_7_Segment_Report.pdf](Traffic_Light_Controller_with_7_Segment_Report.pdf) | `PDF` | Complete 11-page university report (team, component overview, assembly guide, Proteus simulation, and challenges) |
 | [Traffic Light Controller with 7 segment.pdf](Traffic%20Light%20Controller%20with%207%20segment.pdf) | `PDF` | Official vector schematic exported from Proteus ISIS |
 | [Protues Traffic Light Controller with 7 segment.rar](Protues%20Traffic%20Light%20Controller%20with%207%20segment.rar) | `RAR` | Proteus ISIS project archive (`.pdsprj`) ready to open and simulate |
 | [Traffic Light Controller with 7 segment.png](Traffic%20Light%20Controller%20with%207%20segment.png) | `PNG` | Live Proteus simulation snapshot (`Q5` active → Green LED `D7` ON, display showing `3`) |
@@ -32,58 +32,38 @@ A discrete digital electronics project implementing a repeating **Traffic Light 
 
 ---
 
-## System Overview & Architecture
+## System Overview
 
-The circuit operates on a regulated **`+5V DC`** supply and divides into three functional blocks sharing a single clock line:
+The circuit runs on a regulated **`+5V DC`** supply and connects three simple blocks through one shared clock line:
 
-1. **Clock Generator (`U2: NE555` Astable Multivibrator):**
-   - Timing components: `R5 = 10 kΩ`, `R4 = 1 kΩ`, `C4 = 100 µF`, control bypass `C3 = 10 nF`, and supply decoupling `C1 = C2 = 100 nF`.
-   - Output period and frequency:
-     - $T_{\text{HIGH}} \approx 0.693 \times (R_5 + R_4) \times C_4 = 0.762\text{ s}$
-     - $T_{\text{LOW}} \approx 0.693 \times R_4 \times C_4 = 0.069\text{ s}$
-     - $T \approx 0.832\text{ s} \quad (f \approx 1.20\text{ Hz},\ \text{Duty} \approx 91.7\%)$
-   - Routed through an **SPST switch** to pause or run both counters synchronously.
-
-2. **Traffic-Light Sequencer (`U1: CD4017` + `10× 1N4148` Diode-OR Matrix):**
-   - `E` (Pin 13) and `MR` (Pin 15) are grounded so `Q0–Q9` step sequentially on every pulse.
-   - Ten `1N4148` diodes isolate outputs while steering current to the LEDs through `220 Ω` resistors (`R1–R3`):
-     - **`Q0–Q3`** (`D3, D1, D8, D13`) → **Red LED (`D5`)** — 4 pulses (`~3.33 s`)
-     - **`Q4–Q7`** (`D4, D11, D12, D2`) → **Green LED (`D7`)** — 4 pulses (`~3.33 s`)
-     - **`Q8–Q9`** (`D9, D10`) → **Yellow LED (`D6`)** — 2 pulses (`~1.66 s`)
-
-3. **Countdown Display (`U4: 74192` + `U3: 7447` + Common-Anode 7-Segment):**
-   - `U4 (74192)` preset inputs are hardwired to **`0100₂ = 4`** (`D2 = +5V`; `D0, D1, D3 = GND`), with `UP = +5V`, `MR = GND`, and the clock connected to `DN` (Pin 4).
-   - `TCD` (Pin 13) is wired back to `PL` (Pin 11) so the counter automatically reloads **`4`** after reaching **`0`**, producing a repeating **`4 → 3 → 2 → 1 → 0`** modulo-5 countdown.
-   - `U3 (7447)` converts the 4-bit BCD output (`Q0–Q3`) into active-low segment drives (`QA–QG`) through seven `220 Ω` resistors (`R6–R12`) to a **Common-Anode (`+5V`) 7-Segment Display**.
+1. **Clock Generator (`NE555` Timer):** Generates steady repeating pulses (controlled by an SPST toggle switch) so both the traffic lights and the countdown stay synchronized.
+2. **Traffic-Light Sequencer (`CD4017` + `10× 1N4148` Diodes):** Steps through outputs `Q0–Q9` and groups them using steering diodes so **Red (`D5`)** stays lit for 4 counts (`Q0–Q3`), **Green (`D7`)** stays lit for 4 counts (`Q4–Q7`), and **Yellow (`D6`)** stays lit for 2 counts (`Q8–Q9`).
+3. **Countdown Display (`74192` + `7447` + Common-Anode 7-Segment):** The `74192` down counter is preset to **`4`** (`0100₂`) and loops `TCD → PL` to reload `4` automatically after `0`. The `7447` decoder drives the **Common-Anode 7-Segment** display through seven `220 Ω` resistors to show `4 → 3 → 2 → 1 → 0`.
 
 ---
 
-## Bill of Materials (BOM)
+## Components List
 
-| Ref. | Component | Qty | Value / Type | Role |
+| Ref. | Component | Qty | Value / Type | Simple Function |
 | :--- | :--- | :---: | :--- | :--- |
-| `U2` | NE555 Timer IC | 1 | 8-pin DIP | Astable clock generator (`~1.20 Hz`) |
-| `U1` | CD4017 Decade Counter | 1 | 16-pin DIP | 10-state sequential traffic controller |
-| `U4` | 74192 Up/Down BCD Counter | 1 | 16-pin DIP | Presettable `4 → 0` down counter (`TCD → PL`) |
-| `U3` | 7447 BCD-to-7-Seg Driver | 1 | 16-pin DIP | Active-low 7-segment decoder |
-| `D1–D4, D8–D13` | 1N4148 Diodes | 10 | Signal Diode | Diode-OR steering matrix |
-| `D5, D7, D6` | Red, Green, Yellow LEDs | 3 | 5 mm LED | Traffic signal indicators |
-| `DISP1` | 7-Segment Display | 1 | Common-Anode | Displays countdown digits `4 → 0` |
-| `R1–R3, R6–R12` | Current-Limiting Resistors | 10 | `220 Ω` | LED and segment current protection |
-| `R5, R4` | Timing Resistors | 2 | `10 kΩ`, `1 kΩ` | NE555 charge/discharge timing |
-| `C4` | Timing Capacitor | 1 | `100 µF` | Sets `~0.832 s` clock period |
-| `C1, C2, C3` | Decoupling & Control Caps | 3 | `2×100 nF`, `10 nF` | `+5V` rail filtering & Pin 5 noise bypass |
+| `U2` | NE555 Timer IC | 1 | 8-pin DIP | Generates continuous clock pulses for the system |
+| `U1` | CD4017 Decade Counter | 1 | 16-pin DIP | Steps through 10 outputs (`Q0–Q9`) for signal order |
+| `U4` | 74192 Up/Down Counter | 1 | 16-pin DIP | Counts down from preset `4` to `0` and auto-reloads |
+| `U3` | 7447 BCD Decoder/Driver | 1 | 16-pin DIP | Converts binary count into 7-segment signals |
+| `D1–D4, D8–D13` | 1N4148 Signal Diodes | 10 | Diode | Combine multiple `CD4017` outputs per LED safely |
+| `D5, D7, D6` | Red, Green, Yellow LEDs | 3 | 5 mm LED | Visual traffic signal lights |
+| `DISP1` | 7-Segment Display | 1 | Common-Anode | Shows remaining count `4 → 3 → 2 → 1 → 0` |
+| `R1–R3, R6–R12` | Current-Limiting Resistors | 10 | `220 Ω` | Protect LEDs and display segments |
+| `R5, R4, C4` | Timing Parts | 3 | `10 kΩ`, `1 kΩ`, `100 µF` | Set the NE555 pulse pace |
+| `C1, C2, C3` | Stabilizing Capacitors | 3 | `2×100 nF`, `10 nF` | Smooth `+5V` rail and reduce noise |
 
 ---
 
-## Traffic Phase Timing Summary
+## Challenges & Solutions
 
-| Phase | CD4017 Outputs | Active Diodes | Active LED | Duration (Pulses) | Approx. Time |
-| :--- | :--- | :--- | :--- | :---: | :---: |
-| **Phase 1 — STOP** | `Q0 – Q3` | `D3, D1, D8, D13` | **Red (`D5`)** | 4 pulses | `~3.33 s` |
-| **Phase 2 — GO** | `Q4 – Q7` | `D4, D11, D12, D2` | **Green (`D7`)** | 4 pulses | `~3.33 s` |
-| **Phase 3 — CAUTION** | `Q8 – Q9` | `D9, D10` | **Yellow (`D6`)** | 2 pulses | `~1.66 s` |
-| **Total Cycle** | `Q0 – Q9` | `10 diodes` | — | **10 pulses** | **`~8.32 s`** |
+1. **Setting the 7-Segment to Count Strictly `4 → 0`:** Used the `74192` presettable down counter hardwired to binary `4` (`D2 = +5V`, `D0/D1/D3 = GND`) and connected `TCD` to `PL` so reaching `0` automatically reloads `4`.
+2. **Synchronizing the `NE555` Clock with Both Circuits:** Connected both `CD4017` and `74192` to the same `NE555` Pin 3 clock line through a single SPST switch and added `100 nF` decoupling capacitors across `+5V` to prevent false triggers.
+3. **Keeping Each Traffic LED ON for a Specific Number of Counts:** Built a 10-diode (`1N4148`) steering matrix so `Q0–Q3` keep Red ON for 4 counts, `Q4–Q7` keep Green ON for 4 counts, and `Q8–Q9` keep Yellow ON for 2 counts without shorting outputs.
 
 ---
 
@@ -91,7 +71,7 @@ The circuit operates on a regulated **`+5V DC`** supply and divides into three f
 
 1. Download and extract **[`Protues Traffic Light Controller with 7 segment.rar`](Protues%20Traffic%20Light%20Controller%20with%207%20segment.rar)**.
 2. Open `Traffic Light Controller with 7 segment.pdsprj` in **Proteus ISIS (v8.x or newer)**.
-3. Click **Play** (bottom-left simulation bar) and ensure the **SPST Clock Switch** next to `U2` Pin 3 is closed to observe the LED sequence and `4 → 0` 7-segment countdown.
+3. Click **Play** and ensure the SPST clock switch next to `U2` Pin 3 is closed to observe the LED sequence and `4 → 0` countdown.
 
 ---
 
@@ -99,12 +79,12 @@ The circuit operates on a regulated **`+5V DC`** supply and divides into three f
 
 - **Course:** Electrical Engineering
 - **University:** Helwan National University (HNU)
-- **Supervised by:** `Dr. [Doctor Name]`
+- **Supervised by:** **Dr. Helmy El-Zoghby**
 
-| No. | Student Name | Student Code / ID |
+| No. | Student Name | Student ID |
 | :---: | :--- | :---: |
-| `1` | `[Student 1 Name]` | `[Code / ID 1]` |
-| `2` | `[Student 2 Name]` | `[Code / ID 2]` |
-| `3` | `[Student 3 Name]` | `[Code / ID 3]` |
-| `4` | `[Student 4 Name]` | `[Code / ID 4]` |
-| `5` | `[Student 5 Name]` | `[Code / ID 5]` |
+| `1` | Abdelrahman Mohamed Nagah Ibrahim | `921230076` |
+| `2` | Mohamed Ashraf Mohamed Attia | `921230114` |
+| `3` | Karim Khaled Abdullah Ahmed | `921230101` |
+| `4` | Youssef Mohamed Gamil Abdelkarim | `921230166` |
+| `5` | Moaz Mohamed Mahmoud Mohamed | `921230146` |
