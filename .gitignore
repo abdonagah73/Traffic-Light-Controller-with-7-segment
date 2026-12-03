@@ -1,0 +1,25 @@
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.next/
+out/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Tooling & OS
+.superpowers/
+.DS_Store
+Thumbs.db
+~$*.pptx
+~$*.docx
+scratch/
